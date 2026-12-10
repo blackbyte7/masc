@@ -68,7 +68,7 @@ mcp = _create_mcp_server("MASC-Dialectics")
 
 def _format_interrupt(thread_id: str, interrupt_data: dict[str, Any], resumed: bool = False) -> str:
     critiques_obj = interrupt_data.get("critiques_collection")
-    critiques_str = critiques_obj.model_dump_json(indent=2) if hasattr(critiques_obj, "model_dump_json") else "{}"
+    critiques_str = critiques_obj.model_dump_json(indent=2) if isinstance(critiques_obj, CritiquesCollection) else "{}"
     prefix = "MASC Resumed Audit Paused Again" if resumed else "MASC Audit Paused"
     return (
         f"{prefix} for Human Approval (thread_id: {thread_id}, turn: {interrupt_data.get('current_turn', 1)}).\n"

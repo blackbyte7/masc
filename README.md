@@ -136,6 +136,19 @@ Spin up PostgreSQL, the FastAPI server (`masc-api`), and the Gradio Studio (`mas
 docker compose up -d
 ```
 
+### Pre-built image (GitHub Container Registry)
+
+Every push to `master` publishes `ghcr.io/blackbyte7/masc:edge`, and every release tag publishes
+`:X.Y.Z` and `:latest` (linux/amd64 and linux/arm64). To use the image instead of building locally:
+
+```bash
+docker pull ghcr.io/blackbyte7/masc:latest
+docker run --rm -p 8000:8000 --env-file .env ghcr.io/blackbyte7/masc:latest
+```
+
+The container starts the API by default. Append `python main.py --mode ui` (port 7860) or
+`python main.py --mode mcp` to run another mode.
+
 ### Running natively (without Docker)
 
 ```bash
@@ -364,7 +377,7 @@ In API, CLI, or MCP configurations, any entry in `adversaries` can supply `criti
 * `X-Forwarded-For` is trusted for rate limiting only when `TRUST_PROXY_HEADERS=true`.
 
 Before exposing MASC beyond `localhost`, set `MASC_API_KEY`, change `POSTGRES_PASSWORD`, restrict `CORS_ORIGINS` and terminate TLS at a reverse proxy.
-Please report vulnerabilities privately through [GitHub Security Advisories](https://github.com/blackbyte7/masc/security/advisories/new) rather than public issues.
+See [SECURITY.md](SECURITY.md) for the full hardening checklist and how to report vulnerabilities privately.
 
 ---
 
@@ -372,7 +385,7 @@ Please report vulnerabilities privately through [GitHub Security Advisories](htt
 
 ```bash
 pip install -r requirements-dev.txt
-ruff check . && ruff format --check .
+ruff check . && ruff format --check . && mypy
 pytest --cov=src
 ```
 

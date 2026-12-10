@@ -3,7 +3,7 @@ import json
 import logging
 from collections import deque
 from contextlib import asynccontextmanager
-from typing import Any, AsyncGenerator, Callable, Literal, Optional
+from typing import Any, AsyncGenerator, Callable, Literal, Optional, cast
 
 from langchain.chat_models import init_chat_model
 from langchain_core.callbacks import AsyncCallbackHandler
@@ -14,6 +14,8 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.graph import END, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from psycopg import AsyncConnection
+from psycopg.rows import DictRow
 from psycopg_pool import AsyncConnectionPool
 
 from src.config.settings import settings, validate_base_url
@@ -162,7 +164,8 @@ async def get_checkpointer():
                 await _pg_pool.open()
                 _pg_setup_done = False
 
-            checkpointer = AsyncPostgresSaver(_pg_pool)
+            # AsyncPostgresSaver opens its own dict_row cursors, so the pool's default row factory is fine at runtime.
+            checkpointer = AsyncPostgresSaver(cast("AsyncConnectionPool[AsyncConnection[DictRow]]", _pg_pool))
             if not _pg_setup_done:
                 await checkpointer.setup()
                 _pg_setup_done = True
@@ -1110,7 +1113,7 @@ def _build_langfuse_callback() -> tuple[Optional[Any], Optional[Callable[[], Non
         return None, None
 
     try:
-        from langfuse.callback import CallbackHandler as LegacyCallbackHandler  # type: ignore[import-not-found]
+        from langfuse.callback import CallbackHandler as LegacyCallbackHandler
 
         handler = LegacyCallbackHandler(
             public_key=settings.langfuse_public_key,
@@ -1172,7 +1175,7 @@ async def execute_masc_workflow(
             history=["User-supplied initial artifact (Audit-Only mode)"],
         )
 
-    run_config: dict = {
+    run_config: RunnableConfig = {
         "configurable": {"thread_id": thread_id},
         "recursion_limit": settings.max_recursion_depth,
     }
@@ -1211,7 +1214,7 @@ async def resume_masc_workflow(
     Resumes a paused Human-in-the-Loop MASC workflow from its checkpointed state,
     preserving HITL breakpoints across subsequent turns if max_turns > 1.
     """
-    run_config: dict = {
+    run_config: RunnableConfig = {
         "configurable": {"thread_id": thread_id},
         "recursion_limit": settings.max_recursion_depth,
     }

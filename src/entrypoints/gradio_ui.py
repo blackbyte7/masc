@@ -3,6 +3,7 @@ import os
 import secrets
 import uuid
 from contextlib import asynccontextmanager
+from typing import Any
 
 # Gradio sends usage analytics to third parties by default; opt out unless explicitly enabled.
 os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
@@ -117,7 +118,7 @@ async def run_masc_t_cycle(task_desc, initial_artifact_text, *config_inputs, pro
 
         # Initialize empty states for the UI
         initial_proposal_content = cleaned_initial_artifact or ""
-        critiques_dict = {"status": "Awaiting adversarial analysis..."}
+        critiques_dict: dict[str, Any] = {"status": "Awaiting adversarial analysis..."}
         final_synthesis_content = ""
         history_md = f"*Workflow initialized (Thread ID: `{thread_id}`)...*"
 
@@ -214,7 +215,9 @@ async def run_masc_t_cycle(task_desc, initial_artifact_text, *config_inputs, pro
                     min(0.99, base_progress + (turn_weight * 0.9)),
                     desc=f"Cycle {active_turn}: Synthesis complete.",
                 )
-                synthesis_output = state.get("synthesize_sequential") or state.get("synthesize_architect")
+                synthesis_output = state.get("synthesize_sequential") or state.get("synthesize_architect") or {}
+                if "current_artifact" not in synthesis_output:
+                    continue
 
                 final_synthesis_content = synthesis_output["current_artifact"].content
                 history = synthesis_output["current_artifact"].history
@@ -374,7 +377,7 @@ def create_persona_ui(persona_name, is_adversary=False):
 
         refresh_btn.click(fn=trigger_model_fetch, inputs=[provider, api_key, base_url], outputs=[model])
 
-        if is_adversary:
+        if persona_selector is not None:
 
             def toggle_adversary_inputs(persona_type):
                 disabled = persona_type == "NONE"
@@ -417,7 +420,7 @@ def build_gradio_blocks() -> gr.Blocks:
     """Constructs the Gradio Studio interface without polluting module-level scope."""
     with gr.Blocks(title="MASC Enterprise Studio") as blocks:
         gr.Markdown("# MASC: Advanced Workflow Studio")
-        all_ui_inputs = []
+        all_ui_inputs: list[Any] = []
         active_thread_state = gr.State(value="")
 
         with gr.Row():

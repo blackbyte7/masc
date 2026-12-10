@@ -6,7 +6,7 @@ import time
 import uuid
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
-from typing import Any, AsyncIterator, List, Literal, Optional
+from typing import Any, AsyncIterator, List, Literal, Optional, TypedDict
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -33,8 +33,16 @@ _rate_limit_buckets: dict[str, deque[float]] = defaultdict(deque)
 _SYNTHESIS_NODES = ("synthesize_sequential", "synthesize_architect")
 _THREAD_ID_PATTERN = r"^[A-Za-z0-9._:-]{1,128}$"
 
+
 # Preset virtual models exposed by the OpenAI-compatible /v1/models and /v1/chat/completions endpoints
-OPENAI_VIRTUAL_MODELS = {
+class _VirtualModelPreset(TypedDict):
+    synthesis_protocol: Literal["Sequential Refinement", "Architect"]
+    adversaries: List[str]
+    auto_select_adversaries: bool
+    enable_verification_tools: bool
+
+
+OPENAI_VIRTUAL_MODELS: dict[str, _VirtualModelPreset] = {
     "masc-sequential-default": {
         "synthesis_protocol": "Sequential Refinement",
         "adversaries": ["DA", "UncertaintyQuantifier"],

@@ -10,6 +10,7 @@ cd masc
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
+pre-commit install                 # run ruff, mypy and file hygiene checks on every commit
 cp .env.example .env               # optional: only needed to run against real providers
 ```
 
@@ -20,6 +21,8 @@ Python 3.10+ is supported; CI runs 3.10 – 3.13.
 ```bash
 ruff check .            # lint
 ruff format .           # auto-format (CI runs `ruff format --check .`)
+mypy                    # static type check (configured in pyproject.toml)
+pre-commit run --all-files   # every hook against the whole repository
 pytest                  # full test suite (hermetic: never reads your .env)
 pytest --cov=src        # with coverage
 ```
@@ -50,5 +53,4 @@ access or real API keys.
 
 ## Reporting security issues
 
-Please **do not** open public issues for vulnerabilities. Report them privately through
-[GitHub Security Advisories](https://github.com/blackbyte7/masc/security/advisories/new).
+Please **do not** open public issues for vulnerabilities. See [SECURITY.md](SECURITY.md).
